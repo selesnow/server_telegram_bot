@@ -38,7 +38,7 @@ run_menu_old <- function(bot, update){
     
   }
   
-  if ( ! ! check_previlegies(update$from_user_id(), 'run_menu') ) {
+  if ( ! check_previlegies(update$from_user_id(), 'run_menu') ) {
     
     # отправляем сообщение в телеграм
     bot$sendMessage(chat_id = update$from_chat_id(),
