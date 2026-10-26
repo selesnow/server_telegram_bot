@@ -32,7 +32,7 @@ get_code_handler    <- MessageHandler(ya_get_code, MessageFilters$ya_auth_code &
 h_dir               <- CommandHandler("dir", botdir, pass_args = TRUE)
 h_get_file          <- CommandHandler("get_file", get_file, pass_args = TRUE)
 h_get_template      <- CommandHandler("get_template", get_template, username = botname)
-h_cmd               <- CommandHandler('cmd', cmd, username = botname)
+h_cmd               <- CommandHandler('cmd', cmd, pass_args = TRUE, username = botname)
 h_get_user_info     <- CommandHandler('get_user_info', get_user_info, pass_args = TRUE, username = botname)
 h_server_manager    <- CommandHandler('server_manager', server_manager, username = botname)
 gemini_handler      <- CommandHandler('gemini', gemini, pass_args = TRUE, username = botname)

@@ -52,6 +52,7 @@ stop <- function(bot, update) {
                     text = "Бот остановлен")
     
     lg$log(level = 'stop',
+           'Остановка бота',
            session_id = get_session_id(),
            message_id = msg$message_id,
            error_text = NULL,

@@ -58,6 +58,7 @@ bot_start_time <- Sys.time()
 
 ## start session
 lg$log(level = 'sessions',
+       'Старт сессии',
        entities = FALSE)
 
 # Commands #####################
