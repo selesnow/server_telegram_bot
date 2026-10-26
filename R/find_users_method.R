@@ -66,12 +66,8 @@ find_users_method <- function(bot, update, args) {
         con <- dbConnect(SQLite(), cfg$db_settings$db_path)
         
         data <- dbGetQuery(con,
-                           str_glue('SELECT *
-                           FROM bot_users
-                           WHERE
-                           first_name LIKE "%{args[1]}%"
-                           OR last_name LIKE "%{args[1]}%"')
-        )
+                           "SELECT * FROM bot_users WHERE first_name LIKE ? OR last_name LIKE ?",
+                           params = list(paste0('%', args[1], '%'), paste0('%', args[1], '%')))
         
         # отправка данных
         if ( nrow(data) > 0 ) {

@@ -72,11 +72,10 @@ add_priv <- function(bot, update, args) {
                  # получаем id пользовател€ по имени и фамилии
                  uid <- get_user_id(first_name, last_name)
                  # добавл€ем привелегию
-                 add_privilege(uid, cmd)
-                 
+                 res <- add_privilege(uid, cmd)
                  bot$sendMessage(chat_id = update$from_chat_id(),
                                  parse_mode = "html",
-                                 text = paste0("\U0002705 ѕривелеги€ успешно добавлена!"))
+                                 text = if ( isTRUE(res) ) paste0("\U0002705 ѕривелеги€ успешно добавлена!") else paste0("\U000274C ", res))
                  
                }
                
@@ -152,11 +151,10 @@ add_priv_by_id <- function(bot, update, args) {
                  cmd <- args[2]
                  
                  # добавл€ем привелегию
-                 add_privilege(uid, cmd)
-                 
+                 res <- add_privilege(uid, cmd)
                  bot$sendMessage(chat_id = update$from_chat_id(),
                                  parse_mode = "html",
-                                 text = paste0("\U0002705 ѕривелеги€ успешно добавлена!"))
+                                 text = if ( isTRUE(res) ) paste0("\U0002705 ѕривелеги€ успешно добавлена!") else paste0("\U000274C ", res))
                  
                }
                
@@ -237,11 +235,10 @@ remove_priv <- function(bot, update, args) {
                  # получаем id пользовател€ по имени и фамилии
                  uid <- get_user_id(first_name, last_name)
                  # добавл€ем привелегию
-                 remove_privilege(uid, cmd)
-                 
+                 res <- remove_privilege(uid, cmd)
                  bot$sendMessage(chat_id = update$from_chat_id(),
                                  parse_mode = "html",
-                                 text = paste0("\U0002705 ѕривелеги€ успешно удалена!"))
+                                 text = if ( isTRUE(res) ) paste0("\U0002705 ѕривелеги€ успешно удалена!") else paste0("\U000274C ", res))
                  
                }
                
@@ -317,11 +314,10 @@ remove_priv_by_id <- function(bot, update, args) {
                  cmd <- args[2]
                  
                  # добавл€ем привелегию
-                 remove_privilege(uid, cmd)
-                 
+                 res <- remove_privilege(uid, cmd)
                  bot$sendMessage(chat_id = update$from_chat_id(),
                                  parse_mode = "html",
-                                 text = paste0("\U0002705 ѕривелеги€ успешно удалена!"))
+                                 text = if ( isTRUE(res) ) paste0("\U0002705 ѕривелеги€ успешно удалена!") else paste0("\U000274C ", res))
                  
                }
                
@@ -396,12 +392,8 @@ get_user_priv <- function(bot, update, args) {
         con <- dbConnect(SQLite(), cfg$db_settings$db_path)
         
         data <- dbGetQuery(con,
-                           str_glue('SELECT command, add_datetime
-                           FROM users_previlegies
-                           WHERE
-                           user_id = {args[1]}
-                           ORDER BY add_datetime DESC')
-        )
+                           "SELECT command, add_datetime FROM users_previlegies WHERE user_id = ? ORDER BY add_datetime DESC",
+                           params = list(as.character(args[1])))
         
         # отправка данных
         if ( nrow(data) > 0 ) {

@@ -42,8 +42,30 @@ answer_cb <- function(bot, update) {
     
   }
   
+  # запуск задач кнопками меню доступен только пользователям с привилегией run_menu
+  if ( ! check_previlegies(update$from_user_id(), 'run_menu') ) {
+
+    bot$answerCallbackQuery(callback_query_id = update$callback_query$id,
+                            text = 'У вас не достаточно прав для запуска задач!',
+                            show_alert = TRUE)
+
+    lg$warn(
+      message_id   = msg$message_id,
+      session_id   = get_session_id(),
+      bot_function = 'answer_cb',
+      chat_id      = update$from_chat_id(),
+      chat_title   = update$effective_chat()$title,
+      user_id      = update$from_user_id(),
+      msg_text     = 'нет прав',
+      entities     = FALSE
+    )
+
+    return()
+
+  }
+
   data <- update$callback_query$data
-  
+
   taskcheduler_runnow(data)
   
   # Send Custom Keyboard

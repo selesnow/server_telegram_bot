@@ -1,83 +1,87 @@
 # ###########################################################
 # Function for work bot with database
+#
+# ¬се запросы к Ѕƒ выполн€ютс€ с параметрами (?), значени€ в SQL строку не подставл€ютс€
+
+# допустимые привилегии
+valid_privileges <- c('run', 'run_menu', 'quite_tasks', 'task', 'autofix_disable', 'data_reload',
+                      'ya_auth', 'stop', 'update_db', 'priv', 'users', 'files', 'cmd', 'ai')
+
+# id (user_id, chat_id) в текст без экспоненты, SQLite сам приведЄт его к числу
+.id_chr <- function(x) format(x, scientific = FALSE, trim = TRUE)
 
 # get current chat state
 get_state <- function(chat_id, username) {
-  
+
   con <- dbConnect(SQLite(), cfg$db_settings$db_path)
-  
-  chat_state <- dbGetQuery(con, str_interp("SELECT state FROM chat_state WHERE chat_id = ${chat_id} and username = '${username}'"))$state
-  
+  on.exit(dbDisconnect(con), add = TRUE)
+
+  chat_state <- dbGetQuery(con,
+                           "SELECT state FROM chat_state WHERE chat_id = ? AND username = ?",
+                           params = list(.id_chr(chat_id), as.character(username)))$state
+
   if ( length(chat_state) == 0 ) return(FALSE)
-  
+
   return(unlist(chat_state))
-  
-  dbDisconnect(con)
+
 }
 
 # set current chat state
 set_state <- function(chat_id, username, state) {
-  
+
   con <- dbConnect(SQLite(), cfg$db_settings$db_path)
-  
+  on.exit(dbDisconnect(con), add = TRUE)
+
   # upsert состо€ние чата
-  dbExecute(con, 
-            str_interp("
-            INSERT INTO chat_state (chat_id, username, state)
-                VALUES(${chat_id}, '${username}', '${state}') 
-                ON CONFLICT(chat_id, username) 
-                DO UPDATE SET state='${state}';
-            ")
+  dbExecute(con,
+            "INSERT INTO chat_state (chat_id, username, state)
+                VALUES(?, ?, ?)
+                ON CONFLICT(chat_id, username)
+                DO UPDATE SET state = excluded.state;",
+            params = list(.id_chr(chat_id), as.character(username), as.character(state))
   )
-  
-  dbDisconnect(con)
-  
+
 }
 
 # write chat data
 set_chat_data <- function(chat_id, username, field, value) {
-  
-  
+
+  if ( ! field %in% c('login') ) stop('Ќедопустимое поле chat_data: ', field)
+
   con <- dbConnect(SQLite(), cfg$db_settings$db_path)
-  
-  # upsert состо€ние чата
-  dbExecute(con, 
-            str_interp("
-            INSERT INTO chat_data (chat_id, username, ${field})
-                VALUES(${chat_id}, '${username}', '${value}') 
-                ON CONFLICT(chat_id, username) 
-                DO UPDATE SET ${field}='${value}';
-            ")
+  on.exit(dbDisconnect(con), add = TRUE)
+
+  # upsert данных чата
+  dbExecute(con,
+            sprintf("INSERT INTO chat_data (chat_id, username, %s)
+                VALUES(?, ?, ?)
+                ON CONFLICT(chat_id, username)
+                DO UPDATE SET %s = excluded.%s;", field, field, field),
+            params = list(.id_chr(chat_id), as.character(username), as.character(value))
   )
-  
-  dbDisconnect(con)
-  
+
 }
 
 # read chat data
 get_chat_data <- function(chat_id, username, field) {
-  
-  
+
+  if ( ! field %in% c('login') ) stop('Ќедопустимое поле chat_data: ', field)
+
   con <- dbConnect(SQLite(), cfg$db_settings$db_path)
-  
-  # upsert состо€ние чата
-  data <- dbGetQuery(con, 
-                     str_interp("
-            SELECT ${field}
-            FROM chat_data
-            WHERE chat_id = ${chat_id} AND username = '${username}';
-            ")
+  on.exit(dbDisconnect(con), add = TRUE)
+
+  data <- dbGetQuery(con,
+                     sprintf("SELECT %s FROM chat_data WHERE chat_id = ? AND username = ?;", field),
+                     params = list(.id_chr(chat_id), as.character(username))
   )
-  
-  dbDisconnect(con)
-  
+
   return(data[[field]])
-  
+
 }
 
 # add user
 add_user <- function(update = update) {
-  
+
   # get variables
   msg        <- update$effective_message()
   user_id    <- msg$from$id
@@ -85,48 +89,49 @@ add_user <- function(update = update) {
   first_name <- msg$from$first_name
   last_name  <- msg$from$last_name
   username   <- msg$from$username
- 
+
+  # нет имени или фамилии - пуста€ строка, нет username - NULL
+  txt <- function(x) if ( is.null(x) || length(x) == 0 ) '' else as.character(x)
+
   con <- dbConnect(SQLite(), cfg$db_settings$db_path)
-  
-  # upsert состо€ние чата
-  dbExecute(con, 
-            str_interp("
-            INSERT INTO bot_users (user_id, is_bot, first_name, last_name, last_activity, username)
-                VALUES(${user_id}, 
-                       ${is_bot}, 
-                      '${first_name}',
-                      '${last_name}',
-                      '${Sys.time()}',
-                      '${username}') 
-                ON CONFLICT(user_id) 
-                DO UPDATE SET 
-                is_bot        =  ${is_bot},
-                first_name    = '${first_name}',
-                last_name     = '${last_name}',
-                last_activity = '${Sys.time()}',
-                username      = '${username}';
-            ")
+  on.exit(dbDisconnect(con), add = TRUE)
+
+  # upsert пользовател€
+  dbExecute(con,
+            "INSERT INTO bot_users (user_id, is_bot, first_name, last_name, last_activity, username)
+                VALUES(?, ?, ?, ?, ?, ?)
+                ON CONFLICT(user_id)
+                DO UPDATE SET
+                is_bot        = excluded.is_bot,
+                first_name    = excluded.first_name,
+                last_name     = excluded.last_name,
+                last_activity = excluded.last_activity,
+                username      = excluded.username;",
+            params = list(.id_chr(user_id),
+                          as.integer(isTRUE(is_bot)),
+                          txt(first_name),
+                          txt(last_name),
+                          as.character(Sys.time()),
+                          if ( is.null(username) ) NA_character_ else as.character(username))
   )
-  
-  dbDisconnect(con)
-  
+
 }
 
 # get_user_info
 db_get_user_info <- function(username) {
-  
+
   con <- dbConnect(SQLite(), cfg$db_settings$db_path)
-  
-  user_info <- 
-    dbGetQuery(con, 
-               str_interp("
-            SELECT *
-            FROM bot_users bu 
-            LEFT JOIN users_previlegies up 
-            ON bu.user_id = up.user_id 
-            WHERE LOWER(bu.username) = '${tolower(username)}'
-            ")   )
-  
+
+  user_info <-
+    dbGetQuery(con,
+               "SELECT *
+            FROM bot_users bu
+            LEFT JOIN users_previlegies up
+            ON bu.user_id = up.user_id
+            WHERE LOWER(bu.username) = ?",
+               params = list(tolower(as.character(username)))
+    )
+
   dbDisconnect(con)
   
   if ( length(user_info$user_id) < 1 ) {
@@ -155,93 +160,108 @@ db_get_user_info <- function(username) {
 
 # get_user_id
 get_user_id <- function(first_name, last_name) {
-  
+
   con <- dbConnect(SQLite(), cfg$db_settings$db_path)
-  
-  all_ids <- 
-    dbGetQuery(con, 
-          str_interp("
-            SELECT user_id 
-            FROM bot_users 
-            WHERE 
-            first_name = '${first_name}'
-            AND last_name = '${last_name}';
-            ")   )
-  
-  dbDisconnect(con)
-  
+  on.exit(dbDisconnect(con), add = TRUE)
+
+  all_ids <-
+    dbGetQuery(con,
+               "SELECT user_id
+            FROM bot_users
+            WHERE
+            first_name = ?
+            AND last_name = ?;",
+               params = list(as.character(first_name), as.character(last_name))
+    )
+
   if ( length(all_ids$user_id) < 1 ) {
-    
+
     return(NULL)
-    
+
   } else {
-  
+
     ids <- str_c(all_ids$user_id, collapse = ', ')
-    
+
     return(ids)
-  
+
   }
-  
+
 }
 
 # add privilegies
 add_privilege <- function(user_id, command) {
-  
+
+  # возвращает TRUE или текст ошибки, исключени€ не бросает что бы не падал бот
+  if ( is.null(user_id) || length(user_id) == 0 ) return('ѕользователь не найден!')
+
+  # get_user_id может вернуть строку вида 'id1, id2'
+  user_id <- trimws(strsplit(as.character(user_id), ',')[[1]])
+
+  if ( length(user_id) != 1 ) return('Ќайдено несколько пользователей с таким именем, используйте команду add_priv_by_id!')
+  if ( is.na(suppressWarnings(as.numeric(user_id))) ) return('Ќекорректный user_id!')
+
+  if ( length(command) != 1 || is.na(command) || ! command %in% valid_privileges ) {
+    return(paste0('Ќеизвестна€ привилеги€, доступные значени€: ', paste(valid_privileges, collapse = ', ')))
+  }
+
   con <- dbConnect(SQLite(), cfg$db_settings$db_path)
-  
-  # upsert состо€ние чата
-  dbExecute(con, 
-            str_interp("
-            INSERT INTO users_previlegies (user_id, command, add_datetime)
-                VALUES(${user_id}, 
-                      '${command}',
-                      '${Sys.time()}') 
-                ON CONFLICT(user_id, command) 
-                DO UPDATE SET 
-                command = '${command}',
-                add_datetime = '${Sys.time()}';
-            ")
+  on.exit(dbDisconnect(con), add = TRUE)
+
+  # upsert привилегии
+  dbExecute(con,
+            "INSERT INTO users_previlegies (user_id, command, add_datetime)
+                VALUES(?, ?, ?)
+                ON CONFLICT(user_id, command)
+                DO UPDATE SET add_datetime = excluded.add_datetime;",
+            params = list(user_id, command, as.character(Sys.time()))
   )
-  
-  dbDisconnect(con)
-  
+
+  return(TRUE)
+
 }
 
 # remove privilegies
 remove_privilege <- function(user_id, command) {
-  
+
+  # возвращает TRUE или текст ошибки, исключени€ не бросает что бы не падал бот
+  # (им€ привилегии не провер€ем, что бы можно было удалить устаревшие)
+  if ( is.null(user_id) || length(user_id) == 0 ) return('ѕользователь не найден!')
+
+  user_id <- trimws(strsplit(as.character(user_id), ',')[[1]])
+
+  if ( length(user_id) != 1 ) return('Ќайдено несколько пользователей с таким именем, используйте команду remove_priv_by_id!')
+  if ( is.na(suppressWarnings(as.numeric(user_id))) ) return('Ќекорректный user_id!')
+  if ( length(command) != 1 || is.na(command) ) return('Ќе указана привилеги€!')
+
   con <- dbConnect(SQLite(), cfg$db_settings$db_path)
-  
-  # upsert состо€ние чата
-  dbExecute(con, 
-            str_interp("
-            DELETE from users_previlegies 
-            WHERE 
-            user_id = ${user_id}
-            AND command = '${command}';
-            ")
+  on.exit(dbDisconnect(con), add = TRUE)
+
+  dbExecute(con,
+            "DELETE FROM users_previlegies
+            WHERE
+            user_id = ?
+            AND command = ?;",
+            params = list(user_id, command)
   )
-  
-  dbDisconnect(con)
-  
+
+  return(TRUE)
+
 }
 
 # check user previlegies
 check_previlegies <- function(user_id, command) {
-  
+
   con <- dbConnect(SQLite(), cfg$db_settings$db_path)
-  
-  previlegies <- dbGetQuery(con, 
-          str_interp("
-            SELECT command 
-            FROM users_previlegies 
-            WHERE 
-            user_id = '${user_id}'
-            AND command = '${command}';
-            "))
-  
-  dbDisconnect(con)
-  
+  on.exit(dbDisconnect(con), add = TRUE)
+
+  previlegies <- dbGetQuery(con,
+          "SELECT command
+            FROM users_previlegies
+            WHERE
+            user_id = ?
+            AND command = ?;",
+          params = list(.id_chr(user_id), as.character(command)))
+
   if ( nrow(previlegies) > 0 ) {
     return(TRUE)
   } else {

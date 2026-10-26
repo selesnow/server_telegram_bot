@@ -102,7 +102,7 @@ data_reload <- function(bot, update, args) {
         } else if ( ! source %in% c('fb', 'ga', 'ya', 'mt', 'fb_custom', 'ga_custom', 'all') ) {
           
           bot$sendMessage(update$from_chat_id(),
-                          text = str_glue("\n{err_smile} Указан неверный источник {source}: возможные варианты fb, fb_custom, ga, ga_custom, ya, mt"),
+                          text = str_glue("\n{err_smile} Указан неверный источник {source}: возможные варианты fb, fb_custom, ga, ga_custom, ya, mt, all"),
                           reply_to_message_id = update$effective_message()$message_id,
                           parse_mode = "HTML")
           
@@ -140,7 +140,7 @@ data_reload <- function(bot, update, args) {
         } else if ( ! str_detect(date_to, '(\\d{4})-(\\d{2})-(\\d{2})') ) {
           
           bot$sendMessage(update$from_chat_id(),
-                          text = str_glue("\n{err_smile} Неверно указана конечная дата {date_from}, формат ввода даты ГГГГ-ММ-ДД"),
+                          text = str_glue("\n{err_smile} Неверно указана конечная дата {date_to}, формат ввода даты ГГГГ-ММ-ДД"),
                           reply_to_message_id = update$effective_message()$message_id,
                           parse_mode = "HTML")
           # log

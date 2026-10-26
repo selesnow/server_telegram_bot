@@ -130,3 +130,33 @@ CREATE TABLE users_previlegies (
     add_datetime DATETIME,
     CONSTRAINT new_pk PRIMARY KEY (user_id, command)
 );
+
+-- action_log definition
+
+CREATE TABLE `action_log` (
+  `datetime` REAL,
+  `func_name` TEXT,
+  `user` TEXT
+);
+
+-- service_alerts definition
+
+CREATE TABLE service_alerts (
+    service_name TEXT,
+    status TEXT,
+    alert_time TIMESTAMP,
+    resolved BOOLEAN DEFAULT 0, resolved_time DATETIME,
+    PRIMARY KEY (service_name, status)
+);
+
+-- service_alerts_history definition
+
+CREATE TABLE service_alerts_history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    service_name TEXT,
+    status TEXT,
+    alert_time TIMESTAMP,
+    resolved BOOLEAN DEFAULT 0,
+    resolved_time TIMESTAMP NULL,
+    alert_message TEXT
+);

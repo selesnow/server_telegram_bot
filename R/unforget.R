@@ -64,7 +64,7 @@ unforget <- function(bot, update, args){
     
     con <- dbConnect(SQLite(), cfg$db_settings$db_path)
     
-    queue_tasks <- dbExecute(con, str_glue("DELETE FROM forget_queue WHERE quiet_till > datetime('now', 'localtime') AND task_name = '{args}'"))
+    queue_tasks <- dbExecute(con, "DELETE FROM forget_queue WHERE quiet_till > datetime('now', 'localtime') AND task_name = ?", params = list(args[1]))
     
     dbDisconnect(con)
     

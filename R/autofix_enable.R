@@ -61,7 +61,7 @@ autofix_enable <- function(bot, update, args){
     
     con <- dbConnect(SQLite(), cfg$db_settings$db_path)
     
-    queue_tasks <- dbExecute(con, str_glue("DELETE FROM autofix_disable_queue WHERE disable_till > datetime('now', 'localtime') AND task_name = '{args}'"))
+    queue_tasks <- dbExecute(con, "DELETE FROM autofix_disable_queue WHERE disable_till > datetime('now', 'localtime') AND task_name = ?", params = list(args[1]))
     
     dbDisconnect(con)
     

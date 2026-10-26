@@ -6,6 +6,11 @@
 * Удалена неиспользуемая папка `bot_example`.
 * CI/CD: в задаче `update_code` вместо `git pull` используется `git fetch` + `git reset --hard origin/master`, чтобы деплой не падал после переписывания истории.
 * История репозитория очищена от токенов ботов и от файлов с данными (`bot_db.db`, `*.rds`, `.RData`, `error_updater/`); в `.gitignore` добавлены `*.db`, `*.sqlite`, `*.rds`.
+* Безопасность: все запросы к БД в `db_bot_function.R`, `find_users_method.R`, `unforget.R`, `autofix_enable.R` и `get_user_priv` переведены на параметризованные (раньше имя, фамилия и username из Telegram подставлялись в SQL строкой).
+* Привилегии: `add_priv` и `add_priv_by_id` принимают только известные привилегии (список `valid_privileges`), при ошибке бот отвечает сообщением, а не падает; `remove_priv*` позволяют удалять устаревшие привилегии.
+* Кнопки меню запуска задач теперь проверяют привилегию `run_menu` у нажавшего пользователя.
+* `/reload`: в сообщении об ошибке источника добавлен `all`, в сообщении о неверной конечной дате показывается конечная дата.
+* В `bot_db_dump/db_create.sql` добавлены таблицы `action_log`, `service_alerts`, `service_alerts_history`.
 
 ## 2026-10-24 | GEMINI CLI (Alsey)
 * В методе `gemini` вызов команды заменен с `shell()` на `system2()` с безопасным экранированием через `shQuote(..., type = 'cmd')`.
