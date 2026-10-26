@@ -1,12 +1,23 @@
 server_manager <- function(bot, update) {
   
   # Получаем сактуальную ссылку на приложение
-  ngrok_info <- request("http://127.0.0.1:4040/api/tunnels") %>%
-    req_perform() %>%
-    resp_body_json()
-  
-  # Берём первый HTTPS туннель
-  ngrok_url <- ngrok_info$tunnels[[1]]$public_url
+  # актуальная ссылка на приложение, если ngrok недоступен возвращается NULL
+  ngrok_url <- tryCatch({
+    ngrok_info <- request("http://127.0.0.1:4040/api/tunnels") %>%
+      req_timeout(5) %>%
+      req_perform() %>%
+      resp_body_json()
+
+    ngrok_info$tunnels[[1]]$public_url
+  }, error = function(err) NULL)
+
+  if ( is.null(ngrok_url) ) {
+    bot$sendMessage(
+      chat_id = update$from_chat_id(),
+      text = "Server Manager сейчас недоступен (не запущен ngrok), попробуйте позже."
+    )
+    return()
+  }
   
   # Создаём inline кнопку для запуска
   if (update$message$chat$type == "private") {

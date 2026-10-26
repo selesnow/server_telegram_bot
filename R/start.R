@@ -43,45 +43,40 @@ start <- function(bot, update) {
             update$from_user_id(),
             'start')
   
-  # Получаем сактуальную ссылку на приложение
-  ngrok_info <- request("http://127.0.0.1:4040/api/tunnels") %>%
-    req_perform() %>%
-    resp_body_json()
-  
-  # Берём первый HTTPS туннель
-  ngrok_url <- ngrok_info$tunnels[[1]]$public_url
-  
-  if (update$message$chat$type == "private") {
-    RKM <- ReplyKeyboardMarkup(
-      keyboard = list(
-        list(KeyboardButton("Server Manager", web_app = ngrok_url)),
-        list(KeyboardButton("Поставить задачу")),
-        list(KeyboardButton("Помощь")),
-        list(KeyboardButton("Список задач")),
-        list(KeyboardButton("Меню запуска задач")),
-        list(KeyboardButton("Тихие задачи")),
-        list(KeyboardButton("Полный список задач")),
-        list(KeyboardButton("Получить id чата"))
-      ),
-      resize_keyboard = TRUE,
-      one_time_keyboard = FALSE
-    )
-  } else {
-    RKM <- ReplyKeyboardMarkup(
-      keyboard = list(
-        list(KeyboardButton("Поставить задачу")),
-        list(KeyboardButton("Помощь")),
-        list(KeyboardButton("Список задач")),
-        list(KeyboardButton("Меню запуска задач")),
-        list(KeyboardButton("Тихие задачи")),
-        list(KeyboardButton("Полный список задач")),
-        list(KeyboardButton("Получить id чата"))
-      ),
-      resize_keyboard = TRUE,
-      one_time_keyboard = FALSE
-    ) 
+  # Получаем актуальную ссылку на приложение
+  # если ngrok недоступен, меню показывается без кнопки Server Manager
+  ngrok_url <- tryCatch({
+    ngrok_info <- request("http://127.0.0.1:4040/api/tunnels") %>%
+      req_timeout(5) %>%
+      req_perform() %>%
+      resp_body_json()
+
+    # Берём первый HTTPS туннель
+    ngrok_info$tunnels[[1]]$public_url
+  }, error = function(err) NULL)
+
+  # основное меню
+  keys <- list(
+    list(KeyboardButton("Поставить задачу")),
+    list(KeyboardButton("Помощь")),
+    list(KeyboardButton("Список задач")),
+    list(KeyboardButton("Меню запуска задач")),
+    list(KeyboardButton("Тихие задачи")),
+    list(KeyboardButton("Полный список задач")),
+    list(KeyboardButton("Получить id чата"))
+  )
+
+  # Server Manager доступен только в приватных чатах
+  if (update$message$chat$type == "private" && ! is.null(ngrok_url)) {
+    keys <- c(list(list(KeyboardButton("Server Manager", web_app = ngrok_url))), keys)
   }
-  
+
+  RKM <- ReplyKeyboardMarkup(
+    keyboard = keys,
+    resize_keyboard = TRUE,
+    one_time_keyboard = FALSE
+  )
+
   # Send Custom Keyboard
   bot$sendMessage(update$from_chat_id(),
                   text = "Выберите команду",
