@@ -36,6 +36,7 @@ h_cmd               <- CommandHandler('cmd', cmd, pass_args = TRUE, username = b
 h_get_user_info     <- CommandHandler('get_user_info', get_user_info, pass_args = TRUE, username = botname)
 h_server_manager    <- CommandHandler('server_manager', server_manager, username = botname)
 gemini_handler      <- CommandHandler('gemini', gemini, pass_args = TRUE, username = botname)
+opencode_handler    <- CommandHandler('opencode', opencode, pass_args = TRUE, username = botname)
 inline_handler      <- CallbackQueryHandler(answer_cb)
 
 ## messange handers
